@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "f(x) Gestion Pro - Pôle General SARL",
+  "short_name": "f(x) Gestion",
+  "description": "Plateforme de gestion et comptabilité intelligente pour entreprises",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#7c3aed",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,429 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Utilisateur {
+  id                String   @id @default(uuid())
+  email             String   @unique
+  passwordHash      String   @map("password_hash")
+  nomComplet        String   @map("nom_complet")
+  role              String   @default("employe")
+  poste             String?   // Titre du poste (ex: "Directeur technique", "Magasinier")
+  permissions       String?  @default("[]")
+  telephone         String?
+  estActif          Boolean  @default(true) @map("est_actif")
+  derniereConnexion DateTime? @map("derniere_connexion")
+
+  // Système d'abonnement
+  entrepriseId          String?
+  entreprise     Entreprise? @relation("EntrepriseUsers", fields: [entrepriseId], references: [id])
+  isOwner             Boolean   @default(false) @map("is_owner")
+  dateFinAbonnement   DateTime? @map("date_fin_abonnement")
+  planAbonnement      String?   @map("plan_abonnement")
+  statutAbonnement    String    @default("inactif") @map("statut_abonnement")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("utilisateurs")
+}
+  
+model Client {
+  id        String   @id @default(uuid())
+  nom       String
+  email     String?
+  telephone String?
+  adresse   String?
+  ville     String?
+  pays      String   @default("Cameroun")
+  notes     String?
+  
+  entrepriseId String?
+  entreprise   Entreprise? @relation("EntrepriseClients", fields: [entrepriseId], references: [id])
+
+  factures  FactureClient[]
+    proformas       Proforma[]
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("clients")
+}
+
+model Fournisseur {
+  id                  String   @id @default(uuid())
+  nom                 String
+  email               String?
+  telephone           String?
+  adresse             String?
+  ville               String?
+  pays                String   @default("Cameroun")
+  specialite          String?
+  conditionsPaiement  String?  @map("conditions_paiement")
+  notes               String?
+  
+  entrepriseId        String?
+  entreprise          Entreprise? @relation("EntrepriseFournisseurs", fields: [entrepriseId], references: [id])
+
+  factures            FactureFournisseur[]
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("fournisseurs")
+}
+
+model Besoin {
+  id          String   @id @default(uuid())
+  auteurId    String   @map("auteur_id")
+  auteurNom   String   @map("auteur_nom")
+  titre       String
+  description String
+  type        String   @default("INTERNE") 
+  statut      String   @default("en_attente") 
+  adminNote   String?  @map("admin_note")
+  
+  entrepriseId  String?
+  entreprise    Entreprise? @relation("EntrepriseBesoins", fields: [entrepriseId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("besoins")
+}
+  
+model FactureClient {
+  id                String   @id @default(uuid())
+  numero            String   @unique
+  clientId          String   @map("client_id")
+  client            Client   @relation(fields: [clientId], references: [id])
+    
+  entrepriseId      String?  @map("entreprise_id")
+  entreprise        Entreprise? @relation("EntrepriseFacturesClients", fields: [entrepriseId], references: [id])
+  
+  dateFacture       DateTime @map("date_facture")
+  dateEcheance      DateTime? @map("date_echeance")
+  totalHt           Float    @map("total_ht")
+  totalTva          Float    @map("total_tva")
+  totalTtc          Float    @map("total_ttc")
+  statutPaiement    String   @default("non_reglee") @map("statut_paiement")
+  montantPaye       Float    @default(0) @map("montant_paye")
+  notes             String?
+  pdfPath           String?  @map("pdf_path")
+  fichierJointPath  String?  @map("fichier_joint_path")
+  createdById       String?  @map("created_by")
+  
+  lignes            LigneFacture[]
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("factures_clients")
+}
+
+model Proforma {
+  id                String   @id @default(uuid())
+  numero            String   @unique
+  
+  clientId          String   @map("client_id")
+  client            Client   @relation(fields: [clientId], references: [id])
+  
+  entrepriseId      String?  @map("entreprise_id")
+  entreprise        Entreprise? @relation(fields: [entrepriseId], references: [id])
+  
+  dateProforma      DateTime @map("date_proforma")
+  dateValidite      DateTime? @map("date_validite") // Date d'expiration de l'offre
+  
+  totalHt           Float    @map("total_ht")
+  totalTva          Float    @map("total_tva")
+  totalTtc          Float    @map("total_ttc")
+  
+  statut            String   @default("brouillon") // brouillon, envoyee, acceptee, refusee, convertie
+  notes             String?
+  pdfPath           String?  @map("pdf_path")
+  
+  createdById       String?  @map("created_by")
+  
+  lignes            LigneProforma[]
+  
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  
+  @@map("proformas")
+}
+
+model LigneProforma {
+  id            String   @id @default(uuid())
+  proformaId    String   @map("proforma_id")
+  proforma      Proforma @relation(fields: [proformaId], references: [id], onDelete: Cascade)
+  
+  designation   String
+  quantite      Int
+  prixUnitaire  Float    @map("prix_unitaire")
+  tauxTva       Float    @default(19.25) @map("taux_tva")
+  totalLigne    Float    @map("total_ligne")
+  
+  @@map("lignes_proforma")
+}
+
+model FactureFournisseur {
+  id              String   @id @default(uuid())
+  numero          String   @unique
+  fournisseurId   String   @map("fournisseur_id")
+  fournisseur     Fournisseur @relation(fields: [fournisseurId], references: [id])
+  dateFacture     DateTime @map("date_facture")
+  dateEcheance    DateTime? @map("date_echeance")
+  totalHt         Float    @map("total_ht")
+  totalTva        Float    @map("total_tva")
+  totalTtc        Float    @map("total_ttc")
+  statutPaiement  String   @default("non_reglee") @map("statut_paiement")
+  montantPaye     Float    @default(0) @map("montant_paye")
+  ocrData         String?  @map("ocr_data")
+  pieceJointePath String?  @map("piece_jointe_path")
+  classification  String?
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("factures_fournisseurs")
+}
+
+model Article {
+  id            String   @id @default(uuid())
+  reference     String   @unique
+  nom           String
+  description   String?
+  prixAchat     Float    @map("prix_achat")
+  prixVente     Float    @map("prix_vente")
+  quantiteStock Int      @default(0) @map("quantite_stock")
+  seuilAlerte   Int      @default(5) @map("seuil_alerte")
+  statutStock   String   @default("disponible") @map("statut_stock")
+  uniteMesure   String   @default("unité") @map("unite_mesure")
+  categorie     String?
+  suiviStock    Boolean  @default(true) @map("suivi_stock") 
+  
+  entrepriseId  String?
+  entreprise    Entreprise? @relation("EntrepriseArticles", fields: [entrepriseId], references: [id])
+  
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("articles")
+}
+
+model Depense {
+  id            String   @id @default(uuid())
+  categorie     String
+  montant       Float
+  dateDepense   DateTime @map("date_depense")
+  description   String?
+  justificatifPath String? @map("justificatif_path")
+  
+  entrepriseId  String?
+  entreprise    Entreprise? @relation("EntrepriseDepenses", fields: [entrepriseId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("depenses")
+}
+
+model LigneFacture {
+  id            String   @id @default(uuid())
+  factureId     String   @map("facture_id")
+  facture       FactureClient @relation(fields: [factureId], references: [id], onDelete: Cascade)
+  designation   String
+  quantite      Int
+  prixUnitaire  Float    @map("prix_unitaire")
+  tauxTva       Float    @default(19.25) @map("taux_tva")
+  totalLigne    Float    @map("total_ligne")
+
+  @@map("lignes_facture")
+}
+
+// ===== COMPTABILITÉ =====
+
+model Compte {
+  id        String   @id @default(uuid())
+  numero    String   @unique
+  libelle   String
+  classe    Int
+  type      String
+  estActif  Boolean  @default(true)
+  
+  entrepriseId String?
+  entreprise   Entreprise? @relation("EntrepriseComptes", fields: [entrepriseId], references: [id])
+
+  lignes    LigneEcriture[]
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("comptes")
+}
+
+model Ecriture {
+  id          String   @id @default(uuid())
+  date        DateTime
+  libelle     String
+  pieceRef    String?  @map("piece_ref")
+  type        String   @default("manuel")
+  estValidee  Boolean  @default(false) @map("est_validee")
+  genereDepuis String? @map("genere_depuis")
+  genereDeId   String? @map("genere_de_id")
+  
+  entrepriseId String?
+  entreprise   Entreprise? @relation("EntrepriseEcritures", fields: [entrepriseId], references: [id])
+
+  lignes      LigneEcriture[]
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("ecritures")
+}
+
+model LigneEcriture {
+  id          String   @id @default(uuid())
+  ecritureId  String   @map("ecriture_id")
+  ecriture    Ecriture @relation(fields: [ecritureId], references: [id], onDelete: Cascade)
+  compteId    String   @map("compte_id")
+  compte      Compte   @relation(fields: [compteId], references: [id])
+  debit       Float    @default(0)
+  credit      Float    @default(0)
+  libelle     String?
+
+  @@map("lignes_ecriture")
+}
+
+// ===== GESTION CENTRALISÉE DES TYPES DE DOCUMENTS =====
+
+model DocumentType {
+  id              String    @id @default(uuid())
+  code            String    @unique // 'FACTURE', 'PROFORMA', 'BON_COMMANDE', 'FICHE_PAIE', 'ATTESTATION'
+  nom             String             // 'Facture Client', 'Proforma', etc.
+  description     String?
+  icone           String?   @default("FileText") // Nom de l'icône Lucide
+  
+  // Configuration du workflow par défaut
+  workflowEnabled Boolean   @default(false) @map("workflow_enabled")
+  defaultSteps    String?   @map("default_steps") // JSON: [{posteLabel, roleRequired}]
+  
+  // Préfixe de numérotation
+  prefixeNumero   String    @default("") @map("prefixe_numero") // ex: "FAC-", "PRO-", "BC-"
+  
+  // Statut d'activation
+  estActif        Boolean   @default(true) @map("est_actif")
+  
+  // Multi-tenant
+  entrepriseId    String?   @map("entreprise_id")
+  entreprise      Entreprise? @relation(fields: [entrepriseId], references: [id])
+  
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  
+  @@map("document_types")
+}
+
+model Entreprise {
+  id              String          @id @default(cuid())
+  nom             String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  // Champs pour l'entête centralisée des documents
+  logoPath        String?         @map("logo_path")        
+  headerImagePath String?         @map("header_image_path")  
+  cachetPath      String?         @map("cachet_path") 
+  headerColor     String?         @map("header_color") 
+  
+  // Informations Générales & Fiscales
+  adresse         String?                                  
+  ville           String?                                  
+  pays            String?         @default("Cameroun")     
+  telephone       String?                                  
+  email           String?                                  
+  nui             String?         @map("nui")              
+  rc              String?         @map("rc")               
+  ice             String?         @map("ice")              
+  siteWeb         String?         @map("site_web")         
+  ecommerceUrl    String?         @map("ecommerce_url")    
+  autresSites     String?         @map("autres_sites")     
+  servicesDesc    String?         @map("services_desc")    
+
+  // Relations existantes
+  utilisateurs    Utilisateur[]   @relation("EntrepriseUsers")
+  clients         Client[]        @relation("EntrepriseClients")
+  facturesClients FactureClient[] @relation("EntrepriseFacturesClients")
+  articles        Article[]       @relation("EntrepriseArticles")
+  depenses        Depense[]       @relation("EntrepriseDepenses")
+  fournisseurs    Fournisseur[]   @relation("EntrepriseFournisseurs")
+  besoins         Besoin[]        @relation("EntrepriseBesoins")
+  comptes         Compte[]        @relation("EntrepriseComptes")
+  ecritures       Ecriture[]      @relation("EntrepriseEcritures")
+  documentTypes   DocumentType[]
+  proformas       Proforma[]
+  // ✅ NOUVELLE RELATION POUR LE WORKFLOW (Inverse)
+  workflows       DocumentWorkflow[]
+}
+
+// ===== WORKFLOW DE VALIDATION =====
+
+model DocumentWorkflow {
+  id            String    @id @default(uuid())
+  
+  // Liaison polymorphe simple : on stocke le type et l'ID du document source
+  documentType  String    @map("document_type") // 'FACTURE_CLIENT', 'BON_COMMANDE', etc.
+  documentId    String    @map("document_id")   // UUID du document lié
+  
+  entrepriseId  String?   @map("entreprise_id")
+  entreprise    Entreprise? @relation(fields: [entrepriseId], references: [id])
+
+  statut        String    @default("EN_ATTENTE") 
+  // Statuts possibles : EN_ATTENTE, EN_COURS, COMPLETE, REJETE
+  
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  steps         ValidationStep[]
+
+  @@unique([documentType, documentId]) // Un seul workflow par document
+  @@index([entrepriseId, statut])
+  @@map("workflows_documents")
+}
+
+model ValidationStep {
+  id              String    @id @default(uuid())
+  workflowId      String    @map("workflow_id")
+  workflow        DocumentWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  orderIndex      Int       @map("order_index") // 0 = Première étape, 1 = Deuxième...
+  
+  // Qui doit signer ? On peut lier un rôle spécifique ou un utilisateur précis
+  roleRequired    String?   @map("role_required") // ex: 'CHEF_SERVICE', 'DIRECTEUR_GENERAL'
+  userIdRequired  String?   @map("user_id_required") // Si c'est une personne précise
+  
+  posteLabel      String    @map("poste_label") // Ce qui sera écrit sur le PDF (ex: "Responsable Achats")
+  
+  statut          String    @default("ATTENTE") 
+  // Statuts : ATTENTE, SIGNE, REJETE
+  
+  signedByUserId  String?   @map("signed_by_user_id") // L'ID réel de celui qui a signé
+  signedAt        DateTime? @map("signed_at")
+  
+  signatureImage  String?   @map("signature_image") // Base64 de la signature manuscrite
+  
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([workflowId, orderIndex])
+  @@map("validation_steps")
+}
+
+
