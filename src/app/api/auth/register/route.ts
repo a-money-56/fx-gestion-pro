@@ -48,16 +48,15 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // ✅ 3. Générer le token avec l'entrepriseId
+    // ✅ 3. Générer le token en respectant l'interface TokenPayload de src/lib/jwt.ts
     const token = generateToken({
-      userId: utilisateur.id,
+      id: utilisateur.id, // ✅ CORRECTION : 'id' au lieu de 'userId'
       email: utilisateur.email,
       role: utilisateur.role,
       permissions: [],
-      isOwner: false,
-      statutAbonnement: 'inactif',
-      dateFinAbonnement: null,
-      entrepriseId: entreprise.id, // ✅ Inclus dans le token
+      entrepriseId: utilisateur.entrepriseId, // ✅ Ajouté pour la sécurité multi-tenant
+      isOwner: utilisateur.isOwner,
+      statutAbonnement: utilisateur.statutAbonnement,
     });
 
     return NextResponse.json(

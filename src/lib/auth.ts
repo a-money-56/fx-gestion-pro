@@ -16,19 +16,19 @@ export async function verifyPassword(password: string, hashedPassword: string): 
 }
 
 // Générer un token JWT
-export function generateToken(userId: string, email: string, role: string): string {
-  return jwt.sign(
-    { userId, email, role },
-    JWT_SECRET,
-    { expiresIn: JWT_EXPIRES_IN } as jwt.SignOptions
-  );
-}
+//export function generateToken(userId: string, email: string, role: string): string {
+//  return jwt.sign(
+  //  { userId, email, role },
+   // JWT_SECRET,
+  //  { expiresIn: JWT_EXPIRES_IN } as jwt.SignOptions
+ // );
+//}
 
 // Vérifier un token JWT
-export function verifyToken(token: string): any {
-  try {
-    return jwt.verify(token, JWT_SECRET);
-  } catch (error) {
-    return null;
-  }
-}
+//export function verifyToken(token: string): any {
+  //try {
+ //   return jwt.verify(token, JWT_SECRET);
+ // } catch (error) {
+ //   return null;
+//  }
+//}
