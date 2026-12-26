@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const proformas = await prisma.proforma.findMany({
-      where: { entrepriseId: user.entrepriseId || null },
+      where: { entrepriseId: user?.entrepriseId || null },
       include: {
         client: true,
         lignes: true,
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
       data: {
         numero,
         clientId,
-        entrepriseId: user.entrepriseId || null,
+        entrepriseId: user?.entrepriseId || null,
         dateProforma: new Date(dateProforma),
         dateValidite: dateValidite ? new Date(dateValidite) : null,
         totalHt,
