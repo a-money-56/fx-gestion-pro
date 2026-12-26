@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
         where: { email: user.email }, 
         select: { entrepriseId: true } 
       });
-      entrepriseId = dbUser?.entrepriseId;
+   entrepriseId = dbUser?.entrepriseId ?? undefined;
     }
 
     // 🚨 2. FILET DE SÉCURITÉ ULTIME (surtout pour le Owner)
