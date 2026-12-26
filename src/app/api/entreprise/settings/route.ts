@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
         where: { email: user.email }, 
         select: { entrepriseId: true } 
       });
-      entrepriseId = dbUser?.entrepriseId;
+      entrepriseId = dbUser?.entrepriseId ?? undefined;
     }
     if (!entrepriseId) {
       const defaultEntreprise = await prisma.entreprise.findFirst({ orderBy: { createdAt: 'asc' } });
