@@ -7,8 +7,14 @@ const JWT_SECRET = process.env.JWT_SECRET || 'secret-par-defaut-changez-le';
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Vérifier le token JWT
-    const token = request.cookies.get('token')?.value;
+    // 1. Récupérer le token (cookie OU header Authorization)
+    let token = request.cookies.get('token')?.value;
+    if (!token) {
+      const authHeader = request.headers.get('authorization');
+      if (authHeader?.startsWith('Bearer ')) {
+        token = authHeader.substring(7);
+      }
+    }
     if (!token) {
       return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
     }
@@ -23,10 +29,10 @@ export async function POST(request: NextRequest) {
 
     // 3. Récupérer l'utilisateur appelant et vérifier isOwner
     const appelant = await prisma.utilisateur.findUnique({
-      where: { id: decoded.userId },
+      where: { id: decoded.id },  // ✅ corrigé: decoded.id au lieu de decoded.userId
       select: { id: true, isOwner: true, role: true },
     });
-
+    
     if (!appelant || (!appelant.isOwner && appelant.role !== 'super_admin')) {
       return NextResponse.json(
         { error: 'Accès refusé. Seuls les propriétaires peuvent activer des abonnements.' },
