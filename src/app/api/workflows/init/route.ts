@@ -17,10 +17,10 @@ export async function POST(request: NextRequest) {
 
   // Sécurité : Autoriser Admin, DG, SuperAdmin et Propriétaire
   const isAuthorized = 
-    user.isOwner || 
-    user.role === 'admin' || 
-    user.role === 'super_admin' || 
-    user.role === 'dg';
+    user?.isOwner || 
+    user?.role === 'admin' || 
+    user?.role === 'super_admin' || 
+    user?.role === 'dg';
 
   if (!isAuthorized) {
     return NextResponse.json({ 
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       data: {
         documentType,
         documentId,
-        entrepriseId: user.entrepriseId!, // S'assurer que l'utilisateur a une entreprise
+        entrepriseId: user?.entrepriseId!, // S'assurer que l'utilisateur a une entreprise
         statut: 'EN_COURS',
         steps: {
           create: steps.map((s: any) => ({
