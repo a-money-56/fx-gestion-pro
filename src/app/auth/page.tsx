@@ -54,32 +54,30 @@ function AuthContent() {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // ✅ Force l'envoi/réception des cookies
+        credentials: 'include',
         body: JSON.stringify(formData),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Une erreur est survenue');
 
-      // ✅ NE PLUS créer de cookie manuellement (le serveur l'a déjà fait)
-      // ✅ NE PLUS stocker le token dans localStorage/context
-      // ✅ Mettre à jour le contexte user UNIQUEMENT pour l'affichage UI
       if (!isLogin) {
-login(
-  { id: data.utilisateur.id, email: data.utilisateur.email, nomComplet: data.utilisateur.nomComplet, role: data.utilisateur.role },
-  '' // ✅ String vide au lieu de null
-);
-// ...
-login(data.user, ''); // ✅ String vide au lieu de null
+        login(
+          { id: data.utilisateur.id, email: data.utilisateur.email, nomComplet: data.utilisateur.nomComplet, role: data.utilisateur.role },
+          ''
+        );
         toast.success('Compte créé avec succès !');
       } else {
-        login(data.user, ''); // ✅ String vide au lieu de null
+        login(data.user, '');
         toast.success('Connexion réussie !');
       }
 
-      // ✅ Redirection simple — le cookie httpOnly est déjà posé par le serveur
-      const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
-      window.location.href = callbackUrl;
+      // ✅ Redirection sécurisée : éviter callbackUrl=/ ou /dashboard qui cause une boucle
+      const callbackUrl = searchParams.get('callbackUrl');
+      const safeRedirect = (callbackUrl && callbackUrl !== '/' && callbackUrl !== '/dashboard')
+        ? callbackUrl
+        : '/dashboard';
+      window.location.href = safeRedirect;
     } catch (error: any) {
       toast.error(error.message);
     } finally {
@@ -87,14 +85,6 @@ login(data.user, ''); // ✅ String vide au lieu de null
     }
   };
   
-  if (!isInitialized) {
-    return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="text-white">Chargement...</div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4 relative overflow-hidden">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
