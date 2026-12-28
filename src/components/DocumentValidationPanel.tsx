@@ -91,7 +91,7 @@ export default function DocumentValidationPanel({ documentId, documentType }: { 
   const isMyTurn = currentStepIndex !== -1 && (
     (workflow.steps[currentStepIndex] as any).userIdRequired === user?.id || 
     (workflow.steps[currentStepIndex] as any).roleRequired === user?.role ||
-    (workflow.steps[currentStepIndex] as any).roleRequired === user?.poste
+    (workflow.steps[currentStepIndex] as any).roleRequired === (user as any)?.poste
   );
 
   return (
