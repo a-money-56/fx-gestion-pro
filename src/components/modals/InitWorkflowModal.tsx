@@ -88,7 +88,7 @@ export default function InitWorkflowModal({
 
   const updateStep = (index: number, field: keyof StepConfig, value: string) => {
     const newSteps = [...steps];
-    newSteps[index][field] = value;
+    (newSteps[index] as any)[field] = value;
     
     // Logique exclusive : Si on choisit un rôle, on vide l'utilisateur spécifique et vice versa
     if (field === 'roleRequired' && value) {
