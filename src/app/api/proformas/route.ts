@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
         totalTva,
         totalTtc: totalHt + totalTva,
         notes,
-        createdById: user.id,
+        createdById: user!.id,
         lignes: {
           create: lignesWithTotals
         }
