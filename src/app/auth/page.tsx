@@ -65,10 +65,12 @@ function AuthContent() {
       // ✅ NE PLUS stocker le token dans localStorage/context
       // ✅ Mettre à jour le contexte user UNIQUEMENT pour l'affichage UI
       if (!isLogin) {
-        login(
-          { id: data.utilisateur.id, email: data.utilisateur.email, nomComplet: data.utilisateur.nomComplet, role: data.utilisateur.role },
-          null // ✅ Pas de token côté client
-        );
+login(
+  { id: data.utilisateur.id, email: data.utilisateur.email, nomComplet: data.utilisateur.nomComplet, role: data.utilisateur.role },
+  '' // ✅ String vide au lieu de null
+);
+// ...
+login(data.user, ''); // ✅ String vide au lieu de null
         toast.success('Compte créé avec succès !');
       } else {
         login(data.user, null); // ✅ Pas de token côté client
