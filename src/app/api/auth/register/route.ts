@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { hashPassword } from '@/lib/auth'; // On garde hashPassword depuis auth
-import { generateToken } from '@/lib/jwt';  // ✅ CHANGEMENT CRUCIAL : generateToken vient maintenant de jwt
+import { hashPassword } from '@/lib/auth';
+import { generateToken } from '@/lib/jwt';
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,38 +28,39 @@ export async function POST(request: NextRequest) {
 
     const passwordHash = await hashPassword(password);
 
-    // ✅ 1. Créer automatiquement une Entreprise pour ce nouvel admin
+    // Créer automatiquement une Entreprise pour ce nouvel admin
     const entreprise = await prisma.entreprise.create({
       data: {
-        nom: nomComplet, // Le nom de l'entreprise est par défaut le nom de l'admin
+        nom: nomComplet,
       },
     });
 
-    // ✅ 2. Créer l'utilisateur et le lier à cette nouvelle entreprise
+    // Créer l'utilisateur et le lier à cette nouvelle entreprise
     const utilisateur = await prisma.utilisateur.create({
       data: {
         email,
         passwordHash,
         nomComplet,
         telephone,
-        role: 'admin', // Un nouvel inscrit est un Admin d'entreprise
-        statutAbonnement: 'inactif', // En attente d'activation par le Owner
-        entrepriseId: entreprise.id, // ✅ Liaison cruciale pour l'isolation des données
+        role: 'admin',
+        statutAbonnement: 'inactif',
+        entrepriseId: entreprise.id,
       },
     });
 
-    // ✅ 3. Générer le token en respectant l'interface TokenPayload de src/lib/jwt.ts
+    // Générer le token
     const token = generateToken({
-      id: utilisateur.id, // ✅ CORRECTION : 'id' au lieu de 'userId'
+      id: utilisateur.id,
       email: utilisateur.email,
       role: utilisateur.role,
       permissions: [],
-      entrepriseId: utilisateur.entrepriseId, // ✅ Ajouté pour la sécurité multi-tenant
+      entrepriseId: utilisateur.entrepriseId,
       isOwner: utilisateur.isOwner,
       statutAbonnement: utilisateur.statutAbonnement,
     });
 
-    return NextResponse.json(
+    // ✅ CRÉER LE COOKIE HTTPONLY (compatible mobile)
+    const response = NextResponse.json(
       {
         message: 'Inscription réussie',
         token,
@@ -72,10 +73,20 @@ export async function POST(request: NextRequest) {
       },
       { status: 201 }
     );
+
+    response.cookies.set('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7, // 7 jours
+    });
+
+    return response;
   } catch (error) {
     console.error('Erreur inscription:', error);
     return NextResponse.json(
-      { error: 'Erreur lors de l\'inscription' },
+      { error: "Erreur lors de l'inscription" },
       { status: 500 }
     );
   }

@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
         nomComplet: true,
         email: true,
         role: true,
-        poste: true, // ✅ AJOUTÉ : Crucial pour la validation du workflow par poste/fonction
+        poste: true,
         permissions: true,
         estActif: true,
         passwordHash: true,
@@ -42,12 +42,12 @@ export async function POST(request: NextRequest) {
       permissions = Array.isArray(parsed) ? parsed : [];
     } catch {}
 
-    // ✅ GÉNÉRER LE TOKEN JWT AVEC LES CHAMPS CORRIGÉS
+    // Générer le token JWT
     const token = generateToken({
-      id: user.id, // ✅ CHANGÉ DE 'userId' À 'id' (C'était la cause de l'erreur Prisma)
+      id: user.id,
       email: user.email,
       role: user.role,
-      poste: user.poste || undefined, // ✅ AJOUTÉ : Pour la comparaison dans l'API de signature
+      poste: user.poste || undefined,
       permissions,
       isOwner: user.isOwner,
       statutAbonnement: user.statutAbonnement,
@@ -56,11 +56,22 @@ export async function POST(request: NextRequest) {
     });
 
     const { passwordHash, ...userWithoutPassword } = user;
-    
-    return NextResponse.json({ 
+
+    // ✅ CRÉER LE COOKIE HTTPONLY (compatible mobile)
+    const response = NextResponse.json({
       user: userWithoutPassword,
-      token 
+      token
     });
+
+    response.cookies.set('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7, // 7 jours
+    });
+
+    return response;
   } catch (error) {
     console.error('Erreur connexion:', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
