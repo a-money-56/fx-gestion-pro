@@ -3,7 +3,6 @@ import type { NextRequest } from 'next/server';
 
 const PUBLIC_ROUTES = ['/auth', '/api/auth', '/activation'];
 
-// ✅ Fonction native pour décoder le JWT (Compatible Edge Runtime, 0 dépendance)
 function decodeJwtPayload(token: string): any {
   try {
     const base64Url = token.split('.')[1];
@@ -15,7 +14,7 @@ function decodeJwtPayload(token: string): any {
         .join('')
     );
     return JSON.parse(jsonPayload);
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -23,43 +22,56 @@ function decodeJwtPayload(token: string): any {
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 1. Laisser passer les routes publiques et fichiers statiques
-  const isPublicRoute = PUBLIC_ROUTES.some((route) => pathname.startsWith(route));
-  if (isPublicRoute || pathname.startsWith('/_next') || pathname.startsWith('/favicon') || pathname.includes('.')) {
+  // ✅ Ne JAMAIS intercepter les routes publiques
+  if (PUBLIC_ROUTES.some((route) => pathname.startsWith(route))) {
     return NextResponse.next();
   }
 
-  // 2. Vérifier la présence du cookie token
+  // ✅ Ignorer les fichiers statiques
+  if (pathname.startsWith('/_next') || pathname.startsWith('/favicon') || pathname.includes('.')) {
+    return NextResponse.next();
+  }
+
   const token = request.cookies.get('token')?.value;
-  
+
+  // ✅ Pas de token → rediriger vers /auth (sauf si déjà sur /auth)
   if (!token) {
+    if (pathname.startsWith('/auth')) return NextResponse.next();
     const authUrl = new URL('/auth', request.url);
     authUrl.searchParams.set('callbackUrl', pathname);
     return NextResponse.redirect(authUrl);
   }
 
-  // 3. Décoder le token avec notre fonction native
+  // ✅ Token existe → décoder
   const decoded = decodeJwtPayload(token);
-  
+
   if (!decoded) {
-    // Token corrompu ou invalide
-    const authUrl = new URL('/auth', request.url);
-    return NextResponse.redirect(authUrl);
+    // Token corrompu → supprimer le cookie ET rediriger
+    const response = NextResponse.redirect(new URL('/auth', request.url));
+    response.cookies.delete('token');
+    return response;
   }
 
-  // 4. Si c'est le propriétaire (isOwner), accès illimité
+  // ✅ Vérifier expiration JWT (champ exp)
+  if (decoded.exp && decoded.exp * 1000 < Date.now()) {
+    const response = NextResponse.redirect(new URL('/auth', request.url));
+    response.cookies.delete('token');
+    return response;
+  }
+
+  // ✅ Propriétaire → accès illimité
   if (decoded.isOwner === true) {
     return NextResponse.next();
   }
 
-  // 5. Vérifier le statut d'abonnement
+  // ✅ Vérifier abonnement
   if (decoded.statutAbonnement !== 'actif') {
     const authUrl = new URL('/auth', request.url);
     authUrl.searchParams.set('abonnement', 'requis');
     return NextResponse.redirect(authUrl);
   }
 
-  // 6. Vérifier la date d'expiration
+  // ✅ Vérifier date fin abonnement
   if (decoded.dateFinAbonnement) {
     const dateFin = new Date(decoded.dateFinAbonnement);
     if (dateFin < new Date()) {
@@ -69,7 +81,6 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // Tout est bon, laisser passer
   return NextResponse.next();
 }
 

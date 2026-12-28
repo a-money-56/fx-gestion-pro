@@ -54,29 +54,37 @@ function AuthContent() {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // ✅ Force l'envoi/réception des cookies
         body: JSON.stringify(formData),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Une erreur est survenue');
 
+      // ✅ NE PLUS créer de cookie manuellement (le serveur l'a déjà fait)
+      // ✅ NE PLUS stocker le token dans localStorage/context
+      // ✅ Mettre à jour le contexte user UNIQUEMENT pour l'affichage UI
       if (!isLogin) {
-        login({ id: data.id, email: data.email, nomComplet: data.nomComplet, role: data.role }, data.token);
+        login(
+          { id: data.utilisateur.id, email: data.utilisateur.email, nomComplet: data.utilisateur.nomComplet, role: data.utilisateur.role },
+          null // ✅ Pas de token côté client
+        );
         toast.success('Compte créé avec succès !');
       } else {
-        login(data.user, data.token);
+        login(data.user, null); // ✅ Pas de token côté client
         toast.success('Connexion réussie !');
       }
 
-      document.cookie = `token=${data.token}; path=/; max-age=604800; SameSite=Lax`;
-      window.location.href = '/dashboard';
+      // ✅ Redirection simple — le cookie httpOnly est déjà posé par le serveur
+      const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
+      window.location.href = callbackUrl;
     } catch (error: any) {
       toast.error(error.message);
     } finally {
       setLoading(false);
     }
   };
-
+  
   if (!isInitialized) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
