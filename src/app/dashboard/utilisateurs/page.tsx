@@ -116,7 +116,7 @@ export default function EmployesPage() {
         method = 'PUT';
         (payload as any).id = editingUser.id;
         // Si pas de nouveau mot de passe fourni, on l'enlève du payload pour ne pas casser le hash existant
-        if (!payload.password) delete payload.password;
+        if (!payload.password) delete (payload as any).password;
       }
 
       const res = await secureFetch(url, {
