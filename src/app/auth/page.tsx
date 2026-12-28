@@ -73,7 +73,7 @@ login(
 login(data.user, ''); // ✅ String vide au lieu de null
         toast.success('Compte créé avec succès !');
       } else {
-        login(data.user, null); // ✅ Pas de token côté client
+        login(data.user, ''); // ✅ String vide au lieu de null
         toast.success('Connexion réussie !');
       }
 
