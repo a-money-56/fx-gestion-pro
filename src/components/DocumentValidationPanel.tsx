@@ -90,8 +90,8 @@ export default function DocumentValidationPanel({ documentId, documentType }: { 
   const currentStepIndex = workflow.steps.findIndex(s => s.statut === 'ATTENTE');
   const isMyTurn = currentStepIndex !== -1 && (
     (workflow.steps[currentStepIndex] as any).userIdRequired === user?.id || 
-    workflow.steps[currentStepIndex].roleRequired === user?.role ||
-    workflow.steps[currentStepIndex].roleRequired === user?.poste
+    (workflow.steps[currentStepIndex] as any).roleRequired === user?.role ||
+    (workflow.steps[currentStepIndex] as any).roleRequired === user?.poste
   );
 
   return (
