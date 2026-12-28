@@ -114,7 +114,7 @@ export default function EmployesPage() {
       if (editingUser) {
         url = '/api/utilisateurs'; // Votre API semble utiliser PUT sur la même route avec ID dans body
         method = 'PUT';
-        payload.id = editingUser.id;
+        (payload as any).id = editingUser.id;
         // Si pas de nouveau mot de passe fourni, on l'enlève du payload pour ne pas casser le hash existant
         if (!payload.password) delete payload.password;
       }
