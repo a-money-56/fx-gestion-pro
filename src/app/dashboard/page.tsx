@@ -10,42 +10,55 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [verified, setVerified] = useState(false);
 
-  // ✅ Vérification anti-boucle : valider le cookie AVANT de charger les stats
+  // ✅ ÉTAPE 1 : Vérifier le cookie AVANT tout rendu
   useEffect(() => {
-    fetch('/api/auth/me', { credentials: 'include' })
-      .then(res => {
-        if (res.ok) {
-          setVerified(true);
-        } else {
+    let cancelled = false;
+
+    const verifySession = async () => {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'include' });
+        if (!cancelled) {
+          if (res.ok) {
+            setVerified(true);
+          } else {
+            // Cookie invalide ou absent → redirection UNIQUE sans boucle
+            window.location.replace('/auth');
+          }
+        }
+      } catch {
+        if (!cancelled) {
           window.location.replace('/auth');
         }
-      })
-      .catch(() => {
-        window.location.replace('/auth');
-      });
+      }
+    };
+
+    verifySession();
+    return () => { cancelled = true; };
   }, []);
 
-  // ✅ Charger les stats UNIQUEMENT après vérification du cookie
+  // ✅ ÉTAPE 2 : Charger les stats UNIQUEMENT après vérification
   useEffect(() => {
     if (!verified) return;
+
+    const fetchStats = async () => {
+      try {
+        const res = await secureFetch('/api/dashboard/stats');
+        const data = await res.json();
+        setStats(data);
+      } catch (error) {
+        console.error('Erreur chargement dashboard:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchStats();
   }, [verified]);
-
-  const fetchStats = async () => {
-    try {
-      const res = await secureFetch('/api/dashboard/stats');
-      const data = await res.json();
-      setStats(data);
-    } catch (error) {
-      console.error('Erreur chargement dashboard:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const formatPrice = (p: number) => new Intl.NumberFormat('fr-FR').format(p) + ' FCFA';
 
   // ✅ Ne RIEN rendre tant que le cookie n'est pas vérifié
+  // Cela empêche le flash dashboard→auth→dashboard
   if (!verified || loading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -69,7 +82,6 @@ export default function DashboardPage() {
         <p className="text-sm mt-1 text-gray-500 dark:text-gray-400">Vue d'ensemble réelle de l'activité</p>
       </div>
 
-      {/* Grille de statistiques */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {statsData.map((stat, index) => {
           const Icon = stat.icon;
@@ -96,9 +108,7 @@ export default function DashboardPage() {
         })}
       </div>
 
-      {/* Section inférieure */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Activités récentes */}
         <div className="lg:col-span-2 widget-card p-5">
           <h3 className="text-lg font-bold mb-4 text-gray-900 dark:text-white">Activités récentes</h3>
           <div className="space-y-3">
@@ -127,7 +137,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Alertes rapides */}
         <div className="widget-card p-5">
           <h3 className="text-lg font-bold mb-4 text-gray-900 dark:text-white">Alertes</h3>
           <div className="space-y-3">

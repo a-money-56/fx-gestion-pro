@@ -10,11 +10,6 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     authenticated: true,
-    user: {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      nomComplet: (user as any).nomComplet,
-    },
+    user: { id: user.id, email: user.email, role: user.role },
   });
 }

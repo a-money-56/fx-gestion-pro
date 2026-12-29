@@ -34,9 +34,14 @@ export function middleware(request: NextRequest) {
 
   const token = request.cookies.get('token')?.value;
 
-  // ✅ Pas de token → rediriger vers /auth (sauf si déjà sur /auth)
+  // ✅ Pas de token
   if (!token) {
+    // Si déjà sur /auth → NE PAS rediriger (anti-boucle)
     if (pathname.startsWith('/auth')) return NextResponse.next();
+    // Sinon → rediriger vers /auth SANS callbackUrl pour / et /dashboard
+    if (pathname === '/' || pathname === '/dashboard') {
+      return NextResponse.redirect(new URL('/auth', request.url));
+    }
     const authUrl = new URL('/auth', request.url);
     authUrl.searchParams.set('callbackUrl', pathname);
     return NextResponse.redirect(authUrl);
@@ -46,13 +51,12 @@ export function middleware(request: NextRequest) {
   const decoded = decodeJwtPayload(token);
 
   if (!decoded) {
-    // Token corrompu → supprimer le cookie ET rediriger
     const response = NextResponse.redirect(new URL('/auth', request.url));
     response.cookies.delete('token');
     return response;
   }
 
-  // ✅ Vérifier expiration JWT (champ exp)
+  // ✅ Vérifier expiration JWT
   if (decoded.exp && decoded.exp * 1000 < Date.now()) {
     const response = NextResponse.redirect(new URL('/auth', request.url));
     response.cookies.delete('token');

@@ -72,19 +72,47 @@ function AuthContent() {
         toast.success('Connexion réussie !');
       }
 
-      // ✅ Redirection sécurisée : éviter callbackUrl=/ ou /dashboard qui cause une boucle
-      const callbackUrl = searchParams.get('callbackUrl');
-      const safeRedirect = (callbackUrl && callbackUrl !== '/' && callbackUrl !== '/dashboard')
-        ? callbackUrl
-        : '/dashboard';
-      window.location.href = safeRedirect;
+      // ✅ CRUCIAL : Vérifier que le cookie est bien posé AVANT de naviguer
+      // Cela élimine la course entre le serveur et le navigateur mobile
+      let retries = 0;
+      const maxRetries = 10;
+
+      const checkCookieAndRedirect = () => {
+        fetch('/api/auth/me', { credentials: 'include' })
+          .then(r => {
+            if (r.ok) {
+              // Cookie confirmé → navigation sécurisée
+              const callbackUrl = searchParams.get('callbackUrl');
+              const safeRedirect = (callbackUrl && callbackUrl !== '/' && callbackUrl !== '/dashboard')
+                ? callbackUrl
+                : '/dashboard';
+              window.location.replace(safeRedirect);
+            } else if (retries < maxRetries) {
+              // Cookie pas encore posé → réessayer dans 100ms
+              retries++;
+              setTimeout(checkCookieAndRedirect, 100);
+            } else {
+              // Timeout → forcer la navigation quand même
+              window.location.replace('/dashboard');
+            }
+          })
+          .catch(() => {
+            if (retries < maxRetries) {
+              retries++;
+              setTimeout(checkCookieAndRedirect, 100);
+            } else {
+              window.location.replace('/dashboard');
+            }
+          });
+      };
+
+      checkCookieAndRedirect();
     } catch (error: any) {
       toast.error(error.message);
     } finally {
       setLoading(false);
     }
-  };
-  
+  };    
   return (
     <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4 relative overflow-hidden">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
