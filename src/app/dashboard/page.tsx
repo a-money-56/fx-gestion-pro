@@ -8,10 +8,28 @@ export default function DashboardPage() {
   const { secureFetch } = useApi();
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [verified, setVerified] = useState(false);
 
+  // ✅ Vérification anti-boucle : valider le cookie AVANT de charger les stats
   useEffect(() => {
-    fetchStats();
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then(res => {
+        if (res.ok) {
+          setVerified(true);
+        } else {
+          window.location.replace('/auth');
+        }
+      })
+      .catch(() => {
+        window.location.replace('/auth');
+      });
   }, []);
+
+  // ✅ Charger les stats UNIQUEMENT après vérification du cookie
+  useEffect(() => {
+    if (!verified) return;
+    fetchStats();
+  }, [verified]);
 
   const fetchStats = async () => {
     try {
@@ -27,7 +45,8 @@ export default function DashboardPage() {
 
   const formatPrice = (p: number) => new Intl.NumberFormat('fr-FR').format(p) + ' FCFA';
 
-  if (loading) {
+  // ✅ Ne RIEN rendre tant que le cookie n'est pas vérifié
+  if (!verified || loading) {
     return (
       <div className="flex items-center justify-center h-96">
         <Loader2 className="w-8 h-8 animate-spin text-brand-600" />
