@@ -10,7 +10,6 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [verified, setVerified] = useState(false);
 
-  // ✅ ÉTAPE 1 : Vérifier le cookie AVANT tout rendu
   useEffect(() => {
     let cancelled = false;
 
@@ -21,7 +20,6 @@ export default function DashboardPage() {
           if (res.ok) {
             setVerified(true);
           } else {
-            // Cookie invalide ou absent → redirection UNIQUE sans boucle
             window.location.replace('/auth');
           }
         }
@@ -36,7 +34,6 @@ export default function DashboardPage() {
     return () => { cancelled = true; };
   }, []);
 
-  // ✅ ÉTAPE 2 : Charger les stats UNIQUEMENT après vérification
   useEffect(() => {
     if (!verified) return;
 
@@ -57,8 +54,6 @@ export default function DashboardPage() {
 
   const formatPrice = (p: number) => new Intl.NumberFormat('fr-FR').format(p) + ' FCFA';
 
-  // ✅ Ne RIEN rendre tant que le cookie n'est pas vérifié
-  // Cela empêche le flash dashboard→auth→dashboard
   if (!verified || loading) {
     return (
       <div className="flex items-center justify-center h-96">
