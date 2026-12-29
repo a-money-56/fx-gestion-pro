@@ -22,18 +22,23 @@ function decodeJwtPayload(token: string): any {
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // ✅ Ne JAMAIS intercepter les routes publiques
   if (PUBLIC_ROUTES.some((route) => pathname.startsWith(route))) {
     return NextResponse.next();
   }
 
+  // ✅ Ignorer les fichiers statiques
   if (pathname.startsWith('/_next') || pathname.startsWith('/favicon') || pathname.includes('.')) {
     return NextResponse.next();
   }
 
   const token = request.cookies.get('token')?.value;
 
+  // ✅ Pas de token
   if (!token) {
+    // Si déjà sur /auth → NE PAS rediriger (anti-boucle)
     if (pathname.startsWith('/auth')) return NextResponse.next();
+    // Si destination est / ou /dashboard → rediriger SANS callbackUrl
     if (pathname === '/' || pathname === '/dashboard') {
       return NextResponse.redirect(new URL('/auth', request.url));
     }
@@ -42,6 +47,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(authUrl);
   }
 
+  // ✅ Token existe → décoder
   const decoded = decodeJwtPayload(token);
 
   if (!decoded) {
@@ -50,22 +56,26 @@ export function middleware(request: NextRequest) {
     return response;
   }
 
+  // ✅ Vérifier expiration JWT
   if (decoded.exp && decoded.exp * 1000 < Date.now()) {
     const response = NextResponse.redirect(new URL('/auth', request.url));
     response.cookies.delete('token');
     return response;
   }
 
+  // ✅ Propriétaire → accès illimité
   if (decoded.isOwner === true) {
     return NextResponse.next();
   }
 
+  // ✅ Vérifier abonnement
   if (decoded.statutAbonnement !== 'actif') {
     const authUrl = new URL('/auth', request.url);
     authUrl.searchParams.set('abonnement', 'requis');
     return NextResponse.redirect(authUrl);
   }
 
+  // ✅ Vérifier date fin abonnement
   if (decoded.dateFinAbonnement) {
     const dateFin = new Date(decoded.dateFinAbonnement);
     if (dateFin < new Date()) {
