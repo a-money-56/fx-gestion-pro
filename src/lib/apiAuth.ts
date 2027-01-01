@@ -9,6 +9,7 @@ export interface TokenPayload {
   entrepriseId?: string;
   permissions?: string[];
   isOwner?: boolean;
+  nomComplet?: string;
 }
 
 export async function authenticateRequest(request: NextRequest): Promise<{
@@ -18,7 +19,7 @@ export async function authenticateRequest(request: NextRequest): Promise<{
   // ✅ 1. Essayer le cookie en premier (mécanisme principal)
   let token = request.cookies.get('token')?.value;
 
-  // ✅ 2. Fallback sur le header Authorization (pour compatibilité)
+  // ✅ 2. Fallback sur le header Authorization (compatibilité)
   if (!token) {
     const authHeader = request.headers.get('authorization');
     if (authHeader?.startsWith('Bearer ')) {
@@ -30,7 +31,7 @@ export async function authenticateRequest(request: NextRequest): Promise<{
   if (!token) {
     return {
       user: null,
-      error: NextResponse.json({ error: 'Non authentifié : Token manquant' }, { status: 401 }),
+      error: NextResponse.json({ error: 'Non authentifié' }, { status: 401 }),
     };
   }
 
@@ -38,19 +39,11 @@ export async function authenticateRequest(request: NextRequest): Promise<{
   const user = verifyToken(token) as TokenPayload | null;
 
   if (!user || !user.id || !user.email) {
-    console.error('❌ Token invalide ou payload incomplet. User reçu:', user);
     return {
       user: null,
-      error: NextResponse.json({ error: 'Token invalide, expiré ou incomplet' }, { status: 401 }),
+      error: NextResponse.json({ error: 'Token invalide' }, { status: 401 }),
     };
   }
-
-  console.log('✅ Utilisateur authentifié:', {
-    id: user.id,
-    email: user.email,
-    role: user.role,
-    entrepriseId: user.entrepriseId,
-  });
 
   return { user, error: null };
 }

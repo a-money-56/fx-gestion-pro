@@ -6,7 +6,7 @@ const PUBLIC_ROUTES = ['/auth', '/api/auth', '/activation'];
 function decodeJwtPayload(token: string): any {
   try {
     const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const base64 = base64Url.replace(/-/g, '+'). replace(/_/g, '/');
     const jsonPayload = decodeURIComponent(
       atob(base64)
         .split('')
@@ -34,11 +34,9 @@ export function middleware(request: NextRequest) {
 
   const token = request.cookies.get('token')?.value;
 
-  // ✅ Pas de token
+  // ✅ Pas de token → rediriger vers /auth
   if (!token) {
-    // Si déjà sur /auth → NE PAS rediriger (anti-boucle)
     if (pathname.startsWith('/auth')) return NextResponse.next();
-    // Si destination est / ou /dashboard → rediriger SANS callbackUrl
     if (pathname === '/' || pathname === '/dashboard') {
       return NextResponse.redirect(new URL('/auth', request.url));
     }

@@ -73,7 +73,6 @@ function AuthContent() {
       }
 
       // ✅ Vérification active du cookie AVANT navigation
-      // Élimine la course entre serveur et navigateur mobile
       let retries = 0;
       const maxRetries = 15;
 
@@ -110,6 +109,7 @@ function AuthContent() {
       setLoading(false);
     }
   };
+  
   return (
     <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4 relative overflow-hidden">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
