@@ -16,10 +16,8 @@ export async function authenticateRequest(request: NextRequest): Promise<{
   user: TokenPayload | null;
   error: NextResponse | null;
 }> {
-  // ✅ 1. Essayer le cookie en premier (mécanisme principal)
   let token = request.cookies.get('token')?.value;
 
-  // ✅ 2. Fallback sur le header Authorization (compatibilité)
   if (!token) {
     const authHeader = request.headers.get('authorization');
     if (authHeader?.startsWith('Bearer ')) {
@@ -27,7 +25,6 @@ export async function authenticateRequest(request: NextRequest): Promise<{
     }
   }
 
-  // ✅ 3. Aucun token trouvé
   if (!token) {
     return {
       user: null,
@@ -35,7 +32,6 @@ export async function authenticateRequest(request: NextRequest): Promise<{
     };
   }
 
-  // ✅ 4. Vérifier le token
   const user = verifyToken(token) as TokenPayload | null;
 
   if (!user || !user.id || !user.email) {

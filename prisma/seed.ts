@@ -16,9 +16,9 @@ const hashedPassword = await bcrypt.hash('Tresor.0207', 12);
     create: {
       id: 'default-enterprise-id',
       nom: 'Pole General SARL',
-      email: 'contact@polegeneral.com',
-      telephone: '+243000000000',
-      adresse: 'Kinshasa, RDC',
+      email: 'polegeneralsarl@gmail.com',
+      telephone: '+237656653038',
+      adresse: 'Douala, CAMEROUN',
     },
   });
   console.log(`✅ Entreprise : ${entreprise.nom}`);
@@ -31,6 +31,7 @@ where: { email: 'polegeneralsarl@gmail.com' },
       isOwner: true,
       estActif: true,
       passwordHash: hashedPassword,
+      nomComplet: 'Moni Tresor',
     },
     create: {
 email: 'polegeneralsarl@gmail.com',

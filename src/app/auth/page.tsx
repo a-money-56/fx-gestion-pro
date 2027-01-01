@@ -109,7 +109,7 @@ function AuthContent() {
       setLoading(false);
     }
   };
-    
+      
   return (
     <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4 relative overflow-hidden">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
